@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>クイズ得点カウンター</title>
+<meta name="claude:search" content="早押しクイズやフリバの得点を記録するスマホ向けカウンター。Simple、+m/-n、10 by 10、10 up-down、Swedish 10、10 divide 10に対応し、大きな赤い○ボタンと青い×ボタンで操作する。1つ戻す、リセット、通算成績つき。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="得点カウンター">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#141414,#f4f4f4);--sub:light-dark(#5c5c5c,#adadad);--line:light-dark(#ddd,#333);--red:#d3201f;--blue:#1463d2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:-5px}
+section{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1{font-size:20px;margin:0}
+header{display:flex;align-items:center;min-height:52px;padding:0 16px;gap:8px}
+header h1{flex:1;text-align:center}
+header button{min-width:64px;min-height:44px;padding:0;text-align:left;font-weight:600}
+header button:last-child{text-align:right}
+#home{overflow-y:auto}
+#home h1{font-size:30px;padding:28px 20px 12px}
+#list button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 20px;text-align:left;border-top:1px solid var(--line)}
+#list span{flex:1}#list b{display:block;font-size:19px}#list small{font-size:14px;color:var(--sub);display:block}
+#list i{font:700 22px/1 inherit;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.score{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.score output{font-weight:800;line-height:1;letter-spacing:-.03em}
+.score p{margin:10px 0 0;font-size:20px;color:var(--sub);min-height:30px}
+.pads{flex:1.25;display:grid;grid-template-columns:1fr 1fr}
+.pads>*{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;font-size:20px;font-weight:700}
+.o{background:var(--red)}.x{background:var(--blue)}
+button.o:active{background:#a31312}button.x:active{background:#0d479b}
+.pads svg{width:min(26vw,17vh);fill:none;stroke:#fff;stroke-width:13;stroke-linecap:round}
+.pads strong{font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pads small{font-size:17px;min-height:26px}
+.bar{display:flex}.bar button{flex:1;min-height:64px;font-weight:600}.bar button:disabled{opacity:.35}
+.bar button.sure{background:var(--ink);color:var(--bg)}
+dialog{border:0;border-radius:16px;padding:22px;width:min(340px,90vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 14px;font-size:20px}dialog label{display:block;margin-bottom:14px;font-size:15px}
+dialog input{display:block;width:100%;height:48px;margin-top:4px;padding:0 12px;font:inherit;font-size:20px;color:inherit;background:transparent;border:1px solid var(--sub);border-radius:8px}
+dialog div{display:flex;gap:8px}dialog div button{flex:1;min-height:48px;border-radius:8px;font-weight:700}
+#ok{background:var(--ink);color:var(--bg)}
+@media(orientation:landscape) and (max-height:500px){#play .mid{flex-direction:row}#play .pads{flex:1.4}.pads svg{width:20vh}.bar button{min-height:48px}}
+.mid{flex:1;display:flex;flex-direction:column;min-height:0}
+</style></head><body>
+<section id="home"><h1>得点カウンター</h1><div id="list"></div></section>
+<section id="play" hidden>
+<header><button id="back">一覧</button><h1 id="name"></h1><button id="cfg">設定</button></header>
+<div class="mid"><div class="score"><output id="score" aria-live="polite"></output><p id="note"></p></div>
+<div class="pads"><button class="o" id="o" aria-label="正解"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/></svg><strong id="oc"></strong><small id="on"></small></button>
+<button class="x" id="x" aria-label="誤答"><svg viewBox="0 0 100 100"><path d="M18 18 82 82M82 18 18 82"/></svg><strong id="xc"></strong><small id="xn"></small></button></div></div>
+<div class="bar"><button id="undo">1つ戻す</button><button id="reset">リセット</button></div></section>
+<section id="stat" hidden>
+<header><button id="back2">一覧</button><h1>通算成績</h1><button aria-hidden="true" tabindex="-1"></button></header>
+<div class="mid"><div class="score"><output id="rate"></output><p id="total"></p></div>
+<div class="pads"><div class="o">正解<strong id="so"></strong></div><div class="x">誤答<strong id="sx"></strong></div></div></div>
+<div class="bar"><button id="sreset">リセット</button></div></section>
+<dialog id="dlg"><h2>設定</h2><div id="fields" style="display:block"></div><div><button id="cancel">キャンセル</button><button id="ok">変更</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='quiz-counter-v1';
+const cnt=h=>{let o=0,x=0;for(const c of h)c=='o'?o++:x++;return{o,x}};
+const swInc=o=>o<1?1:o<3?2:o<6?3:4;
+// calc(history, config) -> {s:得点, n:補足, on/xn:ボタンの補足}
+const RULES={
+simple:{t:'Simple',d:'正解数と誤答数だけを数える',calc:h=>{const{o,x}=cnt(h);return{s:`${o}-${x}`,n:''}}},
+mn:{t:'+m/-n',d:'正解で+m点、誤答で−n点',cfg:{m:['正解時に加える点',1],n:['誤答時に引く点',1]},calc:(h,c)=>{const{o,x}=cnt(h);return{s:o*c.m-x*c.n,on:'+'+c.m,xn:'−'+c.n}}},
+by:{t:'10 by 10',d:'正解数 ×(初期値 − 誤答数)',cfg:{b:['誤答ポイントの初期値',10]},calc:(h,c)=>{const{o,x}=cnt(h),b=Math.max(0,c.b-x);return{s:o*b,n:`${o} by ${b}`}}},
+updown:{t:'10 up-down',d:'正解で+1点、誤答で0点に戻る',calc:h=>{let s=0;for(const c of h)s=c=='o'?s+1:0;return{s,on:'+1',xn:'0点に'}}},
+swedish:{t:'Swedish 10',d:'正解数が増えるほど誤答が重くなる',calc:h=>{let o=0,p=0;for(const c of h)c=='o'?o++:p+=swInc(o);return{s:`${o}-${p}`,n:'正解 - 失点',xn:'+'+swInc(o)}}},
+divide:{t:'10 divide 10',d:'10点開始。正解+10点、n回目の誤答で÷n',calc:h=>{let s=10,x=0;for(const c of h)s=c=='o'?s+10:Math.floor(s/++x);return{s,on:'+10',xn:'÷'+(x+1)}}}
+};
+let st={v:'home',h:{},c:{},s:{o:0,x:0}};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.h)st={...st,...d}}catch{}
+if(st.v!='stat'&&!RULES[st.v])st.v='home';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const hist=k=>st.h[k]||'';
+const conf=k=>{const c={};for(const f in RULES[k].cfg||{})c[f]=st.c[k]?.[f]??RULES[k].cfg[f][1];return c};
+const big=(e,t)=>{t=String(t);e.textContent=t;const n=Math.max(2,t.length);e.style.fontSize=`min(${Math.min(44,112/n)}vw,24vh)`};
+let armed=null,timer;
+const disarm=()=>{clearTimeout(timer);if(armed){armed.classList.remove('sure');armed.textContent='リセット';armed=null}};
+const confirmTap=(b,f)=>{if(armed==b){disarm();f()}else{disarm();armed=b;b.classList.add('sure');b.textContent='もう一度押すとリセット';timer=setTimeout(disarm,3000)}};
+const draw=()=>{
+ const k=st.v,r=RULES[k];
+ $('home').hidden=k!='home';$('stat').hidden=k!='stat';$('play').hidden=!r;
+ if(k=='home')$('list').innerHTML=Object.entries(RULES).map(([k,r])=>`<button data-k="${k}"><span><b>${r.t}</b><small>${r.d}</small></span><i>${hist(k)?r.calc(hist(k),conf(k)).s:''}</i></button>`).join('')+`<button data-k="stat"><span><b>通算成績</b><small>全ルールを合わせた正解数と誤答数</small></span><i>${st.s.o}-${st.s.x}</i></button>`;
+ if(k=='stat'){const{o,x}=st.s;big($('rate'),o+x?Math.round(o/(o+x)*100)+'%':'–');$('total').textContent=o+x?`正解率（${o+x}回解答）`:'まだ記録がありません';$('so').textContent=o;$('sx').textContent=x}
+ if(r){const h=hist(k),q=r.calc(h,conf(k)),{o,x}=cnt(h);
+  $('name').textContent=r.t;big($('score'),q.s);$('note').textContent=q.n??'点';$('oc').textContent=o;$('xc').textContent=x;$('on').textContent=q.on||'';$('xn').textContent=q.xn||'';
+  $('undo').disabled=$('reset').disabled=!h;$('cfg').style.visibility=r.cfg?'':'hidden'}
+};
+const go=v=>{disarm();st.v=v;save();draw()};
+const add=c=>{disarm();st.h[st.v]=hist(st.v)+c;st.s[c]++;save();draw()};
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k)});
+$('back').onclick=$('back2').onclick=()=>go('home');
+$('o').onclick=()=>add('o');$('x').onclick=()=>add('x');
+$('undo').onclick=()=>{disarm();const h=hist(st.v);if(!h)return;const c=h.at(-1);st.h[st.v]=h.slice(0,-1);st.s[c]=Math.max(0,st.s[c]-1);save();draw()};
+$('reset').onclick=()=>confirmTap($('reset'),()=>{st.h[st.v]='';save();draw()});
+$('sreset').onclick=()=>confirmTap($('sreset'),()=>{st.s={o:0,x:0};save();draw()});
+$('cfg').onclick=()=>{disarm();const c=conf(st.v),f=RULES[st.v].cfg;$('fields').innerHTML=Object.keys(f).map(i=>`<label>${f[i][0]}<input id="f-${i}" inputmode="numeric" maxlength="3" value="${c[i]}"></label>`).join('');$('dlg').showModal()};
+$('cancel').onclick=()=>$('dlg').close();
+$('ok').onclick=()=>{const c=conf(st.v);for(const i in c){const t=$('f-'+i).value.normalize('NFKC').trim();if(!/^\d{1,3}$/.test(t)){$('f-'+i).focus();return}c[i]=+t}st.c[st.v]=c;save();$('dlg').close();draw()};
+draw();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
+}
+</script></body></html>
